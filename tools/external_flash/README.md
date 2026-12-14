@@ -2,8 +2,8 @@
 
 ## 진단 한 건의 TC 만들기
 
-1. `Address Calculator`에서 검증할 모델과 진단 레벨의 사양을 설정한다. B11과 C11은 **진단 발생 4초 전**의 첫 Sector와 Dataset이다. 진단 횟수로 저장 위치를 추정하지 않는다.
-2. `TC Generator`에서 B7에 Alarm, Warning, Fault1, Fault2 중 하나를 선택하고 F7에 진단명, G7에 발생 직전의 레벨별 누적 Count를 입력한다. 기본은 0이다. 이 개발판은 한 번에 하나의 주소 설정을 사용한다. 레벨을 바꾸면 문구와 자동 Count 신호명이 바뀌므로 주소와 사용자가 지정한 신호도 확인한다.
+1. `Configuration`에 각 레벨의 사양을 한 번 등록하고 `TC Generator` B7에서 Alarm, Warning, Fault1, Fault2 중 하나를 선택한다. 레벨을 전환하면 사양, 읽기 단계와 자동 Count 신호명이 바뀐다. 진단명과 직접 지정한 신호 및 기대값은 공통이므로 전환할 때 확인한다.
+2. `Address Calculator` B11과 C11에 **진단 발생 4초 전**의 첫 Sector와 Dataset을 입력한다. 위치는 레벨 전환 후에도 유지되며 선택 영역을 벗어나면 출력을 중단한다. `TC Generator` F7에 진단명, G7에 발생 직전의 누적 Count를 입력한다. 기본은 0이다.
 3. `Signals`에서 각 행의 사용 여부, ATS 단계 번호, 신호명, 발생 전후 기대값을 지정한다. 7행의 Demo_Flag는 예시이므로 교체한다. 8행은 선택한 레벨의 Total Count를 자동 연결한다. 개별 진단 Count나 다른 레벨의 Count는 사용자 지정 행에 직접 입력한다.
 4. `TC Generator` B9가 **복사 가능**이면 F13부터 마지막 활성 단계의 Evaluation 열 22행까지 복사한다. 1단계와 2단계만 쓰면 F13:K22다. 대상 TC에는 값으로 붙여넣는다. 확인용 B:E 열은 시간, Area, Sector, Dataset이다.
 
@@ -22,12 +22,33 @@ Sector의 마지막 Dataset 다음은 다음 Sector의 Dataset 1이다. Area1 �
 
 ### 이전 설정 가져오기
 
-설정 형식 1.0에서 1.1로 이전할 때 기존 파일은 보관하고 새 사본의 Address Calculator에 B7:G7, B11:C11, C15:C19, E15:F19를 같은 위치에 값만 붙여넣는다. 첫 읽기 주소와 API를 대조한 뒤 신규 시트의 예시 신호와 진단명을 교체한다.
+설정 형식 1.0 또는 1.1에서 1.2로 옮길 때는 기존 파일을 보관하고 다음 표에 따라 새 사본에 **값만** 붙여넣는다. 첫 읽기 주소와 API를 대조한다. 1.1의 TC Generator와 Signals 입력 셀 위치는 그대로다.
+
+| 이전 Address Calculator | 새 위치 (Alarm 기준) |
+|---|---|
+| B7:C7 | Configuration B7:C7 |
+| D7:G7 | Configuration C11:F11 |
+| C15:C19 | Configuration E18:E22 |
+| E15:F19 | Configuration F18:G22 |
+| B11:C11 | Address Calculator B11:C11 |
+
+## Configuration 사용법
+
+모델마다 파일을 복사한다. B7과 C7은 공통 DeviceKey와 ModbusTCP 시작 Register다. D7과 E7은 선택 사항인 모델명과 소프트웨어 버전이다. 해당 레벨의 메모리 사양과 ATS 단계별 입력을 채운다.
+
+| 레벨 | Dataset 크기, Sector당 개수, 두 Area의 Sector 수 | 사용 여부, 기준 주소, 읽기 길이 |
+|---|---|---|
+| Alarm | C11:F11 | E18:G22 |
+| Warning | C12:F12 | E23:G27 |
+| Fault1 | C13:F13 | E28:G32 |
+| Fault2 | C14:F14 | E33:G37 |
+
+각 단계의 E열에 Y 또는 N, F열에 Area1 첫 Sector의 첫 Dataset에서 실제로 읽기 시작하는 0x 주소, G열에 Byte 길이를 입력한다. Flag와 Total Count의 기본 길이는 각각 64와 12다. 범위가 떨어진 추가 신호에는 별도 단계를 지정한다. 선택한 레벨의 상태는 G7, 영역 범위와 전체 10초 기록 수 및 잔여 Dataset은 41~42행에서 확인한다. Alarm 이외의 레벨은 미설정 상태로 시작한다.
 
 ## Address Calculator 사용법
 
-1. B7~G7에서 DeviceKey, 시작 Register, Dataset 크기(Byte), Sector당 Dataset 개수와 두 Area의 Sector 개수를 설정한다. 시작 Register는 ModbusTCP 쓰기 대상이다.
-2. 15~19행에서 사용할 단계에 Y를 지정한다. E열에는 **Area1 첫 Sector의 Dataset 1에서 해당 항목을 실제로 읽기 시작하는 주소**를 0x로 시작하는 16진수로 입력한다. F열에는 읽기 길이(Byte)를 입력한다. Flag 기본 길이는 64, Total Count 기본 길이는 12다.
+1. 7행에서 선택 레벨의 설정을 확인한다.
+2. 15~19행에서 활성 단계의 기준 주소와 읽기 길이를 확인한다. 설정 변경은 Configuration에서 한다.
 3. B11에 절대 Sector 번호, C11에 1부터 시작하는 Dataset 번호를 입력한다. G11이 복사 가능일 때 F23~F27에서 활성 단계의 문장을 복사한다.
 4. 개별 진단 Count가 기존 읽기 범위에 없으면 추가 단계에 해당 항목의 기준 주소와 길이를 등록한다. 비활성 단계는 출력이 비어 있다.
 
@@ -41,6 +62,5 @@ Sector의 마지막 Dataset 다음은 다음 Sector의 Dataset 1이다. Area1 �
 
 ## 후속 구현 범위
 
-- 모델별 Excel 사본 하나에서 Alarm, Warning, Fault1, Fault2의 주소 사양을 독립적으로 저장하고 전환한다.
 - Batch Generator는 여러 진단 및 지정 범위를 처리한다. 진단 순서와 개별 Count는 사용자가 지정한다. 최초 덮어쓰기와 그 직전, Area 전환을 검증한다.
-- 별도 Configuration, Address Map, Guide 시트를 추가한다. 한 Area의 Dataset 수가 10의 배수가 아닐 때의 남은 공간 처리 방식은 일괄 생성 구현 전에 확인한다.
+- Address Map, Guide 시트를 추가한다. 한 Area의 Dataset 수가 10의 배수가 아닐 때의 남은 공간 처리 방식은 일괄 생성 구현 전에 확인한다.

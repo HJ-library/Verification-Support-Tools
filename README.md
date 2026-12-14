@@ -4,7 +4,7 @@ Python으로 생성하는 두 개의 독립형 Excel 검증 도구다. Excel에�
 
 | 도구 | 현재 개발판에서 사용할 수 있는 기능 | 출력 |
 |---|---|---|
-| [External Flash Support Tool](tools/external_flash/README.md) | 주소 계산, 진단 1회분 TC, 최대 5개 ATS 단계와 20개 검증 신호 | Address Calculator의 F23~F27, TC Generator의 F13~Q22 |
+| [External Flash Support Tool](tools/external_flash/README.md) | 4개 진단 레벨별 설정, 주소 계산, 진단 1회분 TC, 최대 5개 ATS 단계와 20개 검증 신호 | Address Calculator의 F23~F27, TC Generator의 F13~Q22 |
 | [ModbusTCP Support Tool](tools/modbus_tcp/README.md) | 연속된 Raw 값으로 수량과 쓰기 문장 생성 | Write Generator의 B10 |
 
 두 파일에는 가상 예시가 들어 있다. 사용하는 모델에 맞게 변경한 사본은 저장소 밖에서 관리한다. 사용 환경은 Excel 2021을 목표로 하며 VBA, 외부 통합 문서, Python 설치가 필요 없다. 수식은 자동 계산 상태에서 사용한다.

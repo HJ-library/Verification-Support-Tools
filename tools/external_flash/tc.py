@@ -200,7 +200,7 @@ def add_output(ui, sh, device, start, first, sample):
 
 def add_tc_sheets(ui, device, start, first, sample):
     sh = ui.sheet("TC Generator", [16, 12, 11, 11, 41, 44] + [39, 46]*5,
-                  "시간 단위는 초입니다. 0초부터 진단이 발생합니다. 레벨을 바꿀 때 주소와 신호도 확인하세요.")
+                  "레벨별 주소는 Configuration에서 불러옵니다. 레벨 전환 후 시작 위치와 Signals의 사용자 신호를 확인하세요.")
     sh.protect("", {"format_rows": True, "format_columns": True})
     signals = ui.sheet("Signals", [15, 14, 44, 17, 17, 26],
                        "신호명은 모델에 맞게 수정하세요. 같은 단계의 신호는 한 셀에 줄바꿈으로 표시됩니다.")
