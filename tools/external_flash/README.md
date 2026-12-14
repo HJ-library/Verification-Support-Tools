@@ -1,5 +1,29 @@
 # External Flash Support Tool
 
+## 진단 한 건의 TC 만들기
+
+1. `Address Calculator`에서 검증할 모델과 진단 레벨의 사양을 설정한다. B11과 C11은 **진단 발생 4초 전**의 첫 Sector와 Dataset이다. 진단 횟수로 저장 위치를 추정하지 않는다.
+2. `TC Generator`에서 B7에 Alarm, Warning, Fault1, Fault2 중 하나를 선택하고 F7에 진단명, G7에 발생 직전의 레벨별 누적 Count를 입력한다. 기본은 0이다. 이 개발판은 한 번에 하나의 주소 설정을 사용한다. 레벨을 바꾸면 문구와 자동 Count 신호명이 바뀌므로 주소와 사용자가 지정한 신호도 확인한다.
+3. `Signals`에서 각 행의 사용 여부, ATS 단계 번호, 신호명, 발생 전후 기대값을 지정한다. 7행의 Demo_Flag는 예시이므로 교체한다. 8행은 선택한 레벨의 Total Count를 자동 연결한다. 개별 진단 Count나 다른 레벨의 Count는 사용자 지정 행에 직접 입력한다.
+4. `TC Generator` B9가 **복사 가능**이면 F13부터 마지막 활성 단계의 Evaluation 열 22행까지 복사한다. 1단계와 2단계만 쓰면 F13:K22다. 대상 TC에는 값으로 붙여넣는다. 확인용 B:E 열은 시간, Area, Sector, Dataset이다.
+
+시간은 -4초부터 +5초까지다. 노란색 0초 행부터 Diagnostics가 None에서 입력한 진단명으로 바뀌고 해당 레벨의 Count가 1 증가한다. Signal별로는 0초부터 발생 후 값을 쓴다. Flag의 기본 전후 값은 0과 1이다.
+
+### 신호 연결과 오류 처리
+
+- 같은 단계의 신호는 위에서 아래 순서대로 줄바꿈한다. 한 단계에 20개까지 몰아서 지정할 수 있다. 전체 활성 신호 합계는 최대 20개다. 8행을 N으로 바꾸면 20개 모두 직접 지정할 수 있다.
+- 신호명은 공백, 쉼표, 세미콜론, 등호, 제어문자가 없는 최대 255자 텍스트로 입력한다. 기대값은 0~4294967295 정수다. 0은 유효한 값이고 빈칸은 오류다.
+- 같은 단계의 중복 신호, 활성 단계의 검증 신호 누락, 선택 레벨 Count의 불일치가 있으면 10행 출력을 보류한다. 사용하지 않는 단계의 열은 빈칸으로 유지한다. 신호가 많으면 13~22행을 선택해 행 높이를 자동 맞춤하고 필요에 따라 열 너비를 늘린다.
+- 개별 Count가 별도 읽기 주소에 있으면 Address Calculator에서 추가 단계를 켜고 해당 단계에 신호를 연결한다. 실제 주소에 들어 있는 신호의 종류는 장비 사양으로 확인해야 한다.
+
+### 영역 경계
+
+Sector의 마지막 Dataset 다음은 다음 Sector의 Dataset 1이다. Area1 끝에서 Area2로 넘어가며, Area2 끝에서는 Area2 처음으로 돌아온다. 해당 Area의 용량이 10개 단위로 나누어지지 않고 **이번 10행이 그 끝을 넘는 경우**에는 잔여 공간의 처리 규칙을 확정할 때까지 출력을 중단한다. 한 영역 안에 모두 들어가는 10행은 생성할 수 있다.
+
+### 이전 설정 가져오기
+
+설정 형식 1.0에서 1.1로 이전할 때 기존 파일은 보관하고 새 사본의 Address Calculator에 B7:G7, B11:C11, C15:C19, E15:F19를 같은 위치에 값만 붙여넣는다. 첫 읽기 주소와 API를 대조한 뒤 신규 시트의 예시 신호와 진단명을 교체한다.
+
 ## Address Calculator 사용법
 
 1. B7~G7에서 DeviceKey, 시작 Register, Dataset 크기(Byte), Sector당 Dataset 개수와 두 Area의 Sector 개수를 설정한다. 시작 Register는 ModbusTCP 쓰기 대상이다.
@@ -17,8 +41,6 @@
 
 ## 후속 구현 범위
 
-- 모델별 Excel 사본 하나에서 Alarm, Warning, Fault1, Fault2의 사양을 독립적으로 설정한다. 각 레벨의 Area1을 먼저 채운 뒤 Area2에서만 처음으로 순환한다. 저장 위치와 누적 Count를 독립적으로 관리한다.
-- TC Generator는 진단 1회당 -4초부터 +5초까지 10개 Dataset을 사용한다. 진단 전은 None과 Flag 0, 0초부터 진단명과 Flag 1이다. 해당 레벨의 Total Count가 0초에 증가한다. 기대값은 초기값 0에서 사용자가 조정할 수 있다.
-- TC 열은 Time, Area, Sector, Dataset, Activity, Expected Output 순이며 ATS Activity1과 ATS Evaluation1부터 5까지 쌍으로 이어진다. 문구는 Defect를 사용한다. 전체 20개 Signal의 단계, 사용 여부, 발생 전후 기대값을 지정한다.
+- 모델별 Excel 사본 하나에서 Alarm, Warning, Fault1, Fault2의 주소 사양을 독립적으로 저장하고 전환한다.
 - Batch Generator는 여러 진단 및 지정 범위를 처리한다. 진단 순서와 개별 Count는 사용자가 지정한다. 최초 덮어쓰기와 그 직전, Area 전환을 검증한다.
 - 별도 Configuration, Address Map, Guide 시트를 추가한다. 한 Area의 Dataset 수가 10의 배수가 아닐 때의 남은 공간 처리 방식은 일괄 생성 구현 전에 확인한다.

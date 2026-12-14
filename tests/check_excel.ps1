@@ -72,6 +72,102 @@ function Test-FlashCalculator {
     Assert-ExcelValue F27 "ModbusTCP_Write:`n0,100,6,0x503 4 0x2 0x0688 0 8;"
 }
 
+function Test-FlashTC {
+    $sheet = $book.Worksheets.Item('TC Generator')
+    $calc = $book.Worksheets.Item('Address Calculator')
+    $signals = $book.Worksheets.Item('Signals')
+    Assert-ExcelValue B9 '복사 가능'
+    Assert-ExcelValue B13 '-4'
+    Assert-ExcelValue B22 '5'
+    Assert-ExcelValue F13 "Request Read External Flash - Defect Alarm Area1`n -  Sector  : 30`n -  Dataset : 1"
+    Assert-ExcelValue G16 "External Flash - Defect Alarm Area1`n -  Diagnostics : None`n -  Total Alarm Count  : 0"
+    Assert-ExcelValue G17 "External Flash - Defect Alarm Area1`n -  Diagnostics : Demo`n -  Total Alarm Count  : 1"
+    Assert-ExcelValue I16 "ModbusTCP_Read:`nDemo_Flag,0,==;"
+    Assert-ExcelValue I17 "ModbusTCP_Read:`nDemo_Flag,1,==;"
+    Assert-ExcelValue H17 "ModbusTCP_Write:`n1,100,6,0x503 4 0x1 0xF418 0 64;"
+    Assert-ExcelValue J19 "ModbusTCP_Write:`n1,100,6,0x503 4 0x2 0x0200 0 12;"
+    Assert-ExcelValue H22 "ModbusTCP_Write:`n1,100,6,0x503 4 0x2 0x1018 0 64;"
+    Assert-ExcelValue L17 ''
+    $sheet.Range('B7').Value2 = 'Fault2'
+    $sheet.Range('F7').Value2 = 'DiagX'
+    $sheet.Range('G7').Value2 = 12
+    Assert-ExcelValue K16 "ModbusTCP_Read:`nTotal_Fault2_Count,12,==;"
+    Assert-ExcelValue K17 "ModbusTCP_Read:`nTotal_Fault2_Count,13,==;"
+    Assert-ExcelValue G17 "External Flash - Defect Fault2 Area1`n -  Diagnostics : DiagX`n -  Total Fault2 Count  : 13"
+    $signals.Range('B9').Value2 = 'Y'
+    Assert-ExcelValue H17 ''
+    $signals.Range('C9').Value2 = 1
+    $signals.Range('D9').Value2 = 'Other_Flag'
+    $signals.Range('E9:F9').Value2 = 0
+    Assert-ExcelValue I17 "ModbusTCP_Read:`nDemo_Flag,1,==;`nOther_Flag,0,==;"
+    $signals.Range('D9').Value2 = 'Demo_Flag'
+    Assert-ExcelValue F13 ''
+    $signals.Range('D9').Value2 = 'Bad,0,==;'
+    Assert-ExcelValue F22 ''
+    $signals.Range('D9').Value2 = 'Other_Flag'
+    $signals.Range('F9').ClearContents() | Out-Null
+    Assert-ExcelValue I17 ''
+    $signals.Range('F9').Value2 = 0
+    $signals.Range('C9').Value2 = 2
+    Assert-ExcelValue K17 "ModbusTCP_Read:`nTotal_Fault2_Count,13,==;`nOther_Flag,0,==;"
+    $calc.Range('C19').Value2 = 'Y'
+    $calc.Range('E19').Value2 = '0x01E100'
+    $calc.Range('F19').Value2 = 2
+    Assert-ExcelValue B9 'Signals에서 활성 단계에 검증 신호를 연결하세요.'
+    $signals.Range('B26').Value2 = 'Y'
+    $signals.Range('C26').Value2 = 5
+    $signals.Range('D26').Value2 = 'Individual_Count'
+    $signals.Range('E26').Value2 = 4
+    $signals.Range('F26').Value2 = 5
+    Assert-ExcelValue P17 "ModbusTCP_Write:`n1,100,6,0x503 4 0x1 0xF500 0 2;"
+    Assert-ExcelValue Q17 "ModbusTCP_Read:`nIndividual_Count,5,==;"
+    $calc.Range('C19').Value2 = 'N'
+    Assert-ExcelValue P17 ''
+    Assert-ExcelValue Q17 ''
+    $calc.Range('B11').Value2 = 39
+    $calc.Range('C11').Value2 = 3
+    Assert-ExcelValue C13 'Area1'
+    Assert-ExcelValue C14 'Area2'
+    Assert-ExcelValue D14 40
+    Assert-ExcelValue E14 1
+    $calc.Range('B11').Value2 = 59
+    Assert-ExcelValue D13 59
+    Assert-ExcelValue D14 40
+    Assert-ExcelValue H14 "ModbusTCP_Write:`n1,100,6,0x503 4 0x2 0x8018 0 64;"
+    $calc.Range('G7').Value2 = 19
+    $calc.Range('B11').Value2 = 58
+    Assert-ExcelValue H14 ''
+    $calc.Range('B11').Value2 = 45
+    Assert-ExcelValue B9 '복사 가능'
+    $sheet.Range('G7').ClearContents() | Out-Null
+    Assert-ExcelValue J17 ''
+    $sheet.Range('G7').Value2 = 0
+    $sheet.Range('F7').ClearContents() | Out-Null
+    Assert-ExcelValue G17 ''
+    $sheet.Range('F7').Value2 = 'DiagX'
+    Assert-ExcelValue B9 '복사 가능'
+    $calc.Range('D7').Value2 = 1536
+    $calc.Range('E7').Value2 = 2
+    $calc.Range('C11').Value2 = 1
+    Assert-ExcelValue H14 "ModbusTCP_Write:`n1,100,6,0x503 4 0x2 0xD618 0 64;"
+    $expected = @('ModbusTCP_Read:', 'Demo_Flag,1,==;')
+    foreach ($row in 9..27) {
+        $signals.Range("B$row").Value2 = 'Y'
+        $signals.Range("C$row").Value2 = 1
+        $signals.Range("D$row").Value2 = "Flag_$row"
+        $signals.Range("E$row").Value2 = 0
+        $signals.Range("F$row").Value2 = 1
+        $expected += "Flag_$row,1,==;"
+    }
+    Assert-ExcelValue B9 'Signals에서 활성 신호 수를 20개 이하로 줄이세요.'
+    Assert-ExcelValue I17 ''
+    $calc.Range('C16').Value2 = 'N'
+    Assert-ExcelValue I17 ($expected -join "`n")
+    Assert-ExcelValue K17 ''
+    $signals.Range('B9:B27').Value2 = 'N'
+    Assert-ExcelValue I17 "ModbusTCP_Read:`nDemo_Flag,1,==;"
+}
+
 function Test-WriteGenerator {
     Assert-ExcelValue G7 '복사 가능'
     Assert-ExcelValue B10 "ModbusTCP_Write:`n1,100,6,0x503 4 0x1 0xE018 0 64;"
@@ -117,7 +213,12 @@ try {
             $sheet = $book.Worksheets.Item('History')
             Assert-ExcelValue B7 $file.version
             $sheet = $book.Worksheets.Item(1)
-            if ($key -eq 'efst') { Test-FlashCalculator } else { Test-WriteGenerator }
+            if ($key -eq 'efst') {
+                Test-FlashCalculator
+                $book.Close($false)
+                $book = $excel.Workbooks.Open($path, 0, $true)
+                Test-FlashTC
+            } else { Test-WriteGenerator }
         } finally {
             $book.Close($false)
         }

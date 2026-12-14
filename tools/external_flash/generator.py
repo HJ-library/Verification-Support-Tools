@@ -1,5 +1,6 @@
 from vst.excel import whole
 from vst.modbus import hex_valid, integer, read_flash, write_formula
+from .tc import add_tc_sheets
 
 SECTOR_SIZE = 4096
 STEPS = ("Diagnostic Flag", "Total Count", "Individual Count", "Additional Read", "Additional Read")
@@ -82,3 +83,4 @@ def build(ui):
         sh.merge_range(f"F{out}:G{out}", "", ui.copy)
         sh.write_formula(f"F{out}", f'=IF({enabled},{api},"")', ui.copy, read_flash(device, start, addr, length) if active else "")
     ui.flag(sh, "G15:G19", '=LEFT(G15,2)="오류"')
+    add_tc_sheets(ui, device, start, first, sample)
