@@ -5,12 +5,107 @@ $manifest = Get-Content -LiteralPath (Join-Path $folder 'build.json') -Raw -Enco
 $script:passed = 0
 
 function Assert-ExcelValue($Cell, $Expected) {
-    $excel.CalculateFull()
+    $excel.Calculate()
     $actual = $sheet.Range($Cell).Value2
     if ([string]$actual -cne [string]$Expected) {
         throw "$($sheet.Name) $Cell expected [$Expected], got [$actual]"
     }
     $script:passed++
+}
+
+function Test-Batch {
+    $sheet = $book.Worksheets.Item('Batch Generator')
+    $setup = $book.Worksheets.Item('Batch Setup')
+    $grid = $book.Worksheets.Item('Batch Signals')
+    $signals = $book.Worksheets.Item('Signals')
+    $config = $book.Worksheets.Item('Configuration')
+    Assert-ExcelValue B5 'Alarm    20행    복사 가능'
+    Assert-ExcelValue B9 -4
+    Assert-ExcelValue G12 "External Flash - Defect Alarm Area1`n -  Diagnostics : None`n -  Total Alarm Count  : 0"
+    Assert-ExcelValue G13 "External Flash - Defect Alarm Area1`n -  Diagnostics : Demo A`n -  Total Alarm Count  : 1"
+    Assert-ExcelValue I13 "ModbusTCP_Read:`nDemo_A_Flag,1,==;"
+    Assert-ExcelValue D19 33
+    Assert-ExcelValue E19 2
+    Assert-ExcelValue I19 "ModbusTCP_Read:`nDemo_B_Flag,0,==;"
+    Assert-ExcelValue K23 "ModbusTCP_Read:`nTotal_Alarm_Count,2,==;"
+    Assert-ExcelValue B28 5
+    Assert-ExcelValue B29 ''
+    $setup.Range('D14').Value2 = 99
+    Assert-ExcelValue K23 "ModbusTCP_Read:`nTotal_Alarm_Count,100,==;"
+    Assert-ExcelValue D19 33
+    $signals.Range('B9').Value2 = 'Y'
+    $signals.Range('C9').Value2 = 2
+    $signals.Range('D9').Value2 = 'Extra_Count'
+    $signals.Range('E9').Value2 = 5
+    $signals.Range('F9').Value2 = 6
+    $grid.Range('E30').Value2 = 'Other_Count'
+    $grid.Range('F30').Value2 = 0
+    $grid.Range('G30').Value2 = 1
+    Assert-ExcelValue K13 "ModbusTCP_Read:`nTotal_Alarm_Count,1,==;`nExtra_Count,6,==;"
+    Assert-ExcelValue K19 "ModbusTCP_Read:`nTotal_Alarm_Count,99,==;`nOther_Count,0,==;"
+    Assert-ExcelValue K23 "ModbusTCP_Read:`nTotal_Alarm_Count,100,==;`nOther_Count,1,==;"
+    $grid.Range('E30').Value2 = 'Total_Alarm_Count'
+    Assert-ExcelValue F9 ''
+    $grid.Range('E30:G30').ClearContents() | Out-Null
+    Assert-ExcelValue K19 "ModbusTCP_Read:`nTotal_Alarm_Count,99,==;`nExtra_Count,5,==;"
+    $config.Range('E19').Value2 = 'N'
+    Assert-ExcelValue K23 ''
+    Assert-ExcelValue J23 ''
+    Assert-ExcelValue B28 5
+    $config.Range('E19').Value2 = 'Y'
+    $setup.Range('G7').Value2 = 3
+    Assert-ExcelValue I13 ''
+    $setup.Range('G7').Value2 = 1
+    Assert-ExcelValue B18 5
+    Assert-ExcelValue F19 ''
+    $setup.Range('B7').Value2 = 'Dataset 범위'
+    $setup.Range('C7').Value2 = 31
+    $setup.Range('D7').Value2 = 3
+    $setup.Range('E7').Value2 = 32
+    $setup.Range('F7').Value2 = 1
+    $setup.Range('H7').Value2 = -1
+    Assert-ExcelValue B9 -1
+    Assert-ExcelValue B10 0
+    Assert-ExcelValue H10 "ModbusTCP_Write:`n1,100,6,0x503 4 0x2 0x0018 0 64;"
+    Assert-ExcelValue K10 "ModbusTCP_Read:`nTotal_Alarm_Count,1,==;`nExtra_Count,6,==;"
+    Assert-ExcelValue D11 ''
+    $setup.Range('E7').Value2 = 31
+    Assert-ExcelValue H9 ''
+    $setup.Range('B7').Value2 = 'Sector 범위'
+    $setup.Range('E7').Value2 = 32
+    Assert-ExcelValue E9 1
+    Assert-ExcelValue E14 3
+    Assert-ExcelValue B15 ''
+    $setup.Range('H7').Value2 = 5
+    Assert-ExcelValue B10 -4
+    Assert-ExcelValue I10 "ModbusTCP_Read:`nDemo_B_Flag,0,==;"
+    $setup.Range('B7').Value2 = '진단 여러 건'
+    $setup.Range('C7').Value2 = 59
+    Assert-ExcelValue D9 59
+    Assert-ExcelValue D10 40
+    Assert-ExcelValue E10 1
+    $config.Range('F11').Value2 = 19
+    $setup.Range('C7').Value2 = 58
+    Assert-ExcelValue F9 ''
+    $config.Range('F11').Value2 = 20
+    $setup.Range('C7').Value2 = 30
+    $setup.Range('D7').Value2 = 1
+    $setup.Range('C15:C76').Value2 = 'Demo C'
+    $setup.Range('D15:D76').Value2 = 2
+    $setup.Range('E15:E76').Value2 = 'Demo_C_Flag'
+    $setup.Range('G7').Value2 = 64
+    Assert-ExcelValue C38 'Area1'
+    Assert-ExcelValue C39 'Area2'
+    Assert-ExcelValue D98 59
+    Assert-ExcelValue E98 3
+    Assert-ExcelValue D99 40
+    Assert-ExcelValue E99 1
+    Assert-ExcelValue D648 43
+    Assert-ExcelValue E648 1
+    Assert-ExcelValue I648 "ModbusTCP_Read:`nDemo_C_Flag,1,==;"
+    $setup.Range('G7').Value2 = 65
+    Assert-ExcelValue I648 ''
+    Assert-ExcelValue F9 ''
 }
 
 function Test-FlashCalculator {
@@ -324,13 +419,20 @@ try {
         if ((Get-FileHash -LiteralPath $path).Hash -ne $file.sha256) { throw 'SHA-256 mismatch' }
         $book = $excel.Workbooks.Open($path, 0, $true)
         try {
+            $excel.CalculateFull()
             $sheet = $book.Worksheets.Item('History')
             Assert-ExcelValue B7 $file.version
             $sheet = $book.Worksheets.Item(1)
             if ($key -eq 'efst') {
+                Test-Batch
+                $book.Close($false)
+                $book = $excel.Workbooks.Open($path, 0, $true)
+                $excel.CalculateFull()
+                $sheet = $book.Worksheets.Item(1)
                 Test-FlashCalculator
                 $book.Close($false)
                 $book = $excel.Workbooks.Open($path, 0, $true)
+                $excel.CalculateFull()
                 Test-Configuration
                 Test-AddressMap
                 Test-FlashTC

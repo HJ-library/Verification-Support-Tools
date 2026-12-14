@@ -1,4 +1,4 @@
-"""실제 Excel 검사와 별개로 개발판을 열기 전의 값과 복사 열 계약을 확인한다."""
+"""실제 Excel 검사와 별개로 파일을 열기 전의 값과 복사 열 계약을 확인한다."""
 import tempfile
 import unittest
 from pathlib import Path
@@ -16,17 +16,45 @@ class TCWorkbookTests(unittest.TestCase):
             path = generate("efst", load_catalog()["efst"], Path(tmp))
             with ZipFile(path) as z:
                 sheets = ET.fromstring(z.read("xl/workbook.xml")).findall(".//{*}sheet")
-                index = [s.get("name") for s in sheets].index("TC Generator")
-                sheet = ET.fromstring(z.read(f"xl/worksheets/sheet{index+1}.xml"))
+                names = [s.get("name") for s in sheets]
                 strings = ["".join(s.itertext()) for s in ET.fromstring(z.read("xl/sharedStrings.xml"))]
-                cls.cells = {}
-                cls.formulas = set()
-                for c in sheet.findall(".//{*}c"):
-                    ref = c.get("r")
-                    value = c.findtext("{*}v")
-                    cls.cells[ref] = strings[int(value)] if c.get("t") == "s" else value
-                    if c.find("{*}f") is not None:
-                        cls.formulas.add(ref)
+                def read(name):
+                    sheet = ET.fromstring(z.read(f"xl/worksheets/sheet{names.index(name)+1}.xml"))
+                    cells, formulas = {}, set()
+                    for c in sheet.findall(".//{*}c"):
+                        ref = c.get("r")
+                        value = c.findtext("{*}v")
+                        cells[ref] = strings[int(value)] if c.get("t") == "s" else value
+                        if c.find("{*}f") is not None:
+                            formulas.add(ref)
+                    return cells, formulas
+
+                cls.cells, cls.formulas = read("TC Generator")
+                cls.batch, cls.batch_formulas = read("Batch Generator")
+                cls.setup, _ = read("Batch Setup")
+                cls.signals, _ = read("Batch Signals")
+
+    def test_batch_contract(self):
+        for col in "BCDEFGHIJKLMNOPQ":
+            self.assertEqual(self.batch[col+"8"], self.cells[col+"12"])
+            for r in range(9, 649):
+                ref = f"{col}{r}"
+                self.assertIn(ref, self.batch_formulas)
+                if r >= 29 or col in "LMNOPQ":
+                    self.assertFalse(self.batch[ref])
+        self.assertEqual(self.setup["I7"], "20")
+        self.assertEqual(self.setup["I76"], "1330")
+        self.assertEqual(self.signals["B1350"], "64")
+
+    def test_batch_examples(self):
+        for offset in range(10):
+            for col in "BCDEFHJ":
+                self.assertEqual(self.batch[f"{col}{9+offset}"], self.cells[f"{col}{13+offset}"])
+        self.assertEqual(self.batch["I13"], "ModbusTCP_Read:\nDemo_A_Flag,1,==;")
+        self.assertEqual(self.batch["I19"], "ModbusTCP_Read:\nDemo_B_Flag,0,==;")
+        self.assertEqual(self.batch["H19"], "ModbusTCP_Write:\n1,100,6,0x503 4 0x2 0x1418 0 64;")
+        self.assertEqual(self.batch["J28"], "ModbusTCP_Write:\n1,100,6,0x503 4 0x2 0x4600 0 12;")
+        self.assertEqual(self.batch["K23"], "ModbusTCP_Read:\nTotal_Alarm_Count,2,==;")
 
     def test_copy_columns(self):
         labels = ["Time", "Area", "Sector", "Dataset", "Activity", "Expected Output"]
