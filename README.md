@@ -2,7 +2,9 @@
 
 Python으로 생성하는 두 개의 독립형 Excel 검증 도구다. Excel에서 파란 입력 셀을 수정하고 상태가 **복사 가능**이면 연녹색 셀을 복사해 TC에 값으로 붙여넣는다. API 문자열만 생성하며 장비로 전송하지 않는다.
 
-| 도구 | 현재 개발판에서 사용할 수 있는 기능 | 출력 |
+[GitHub Releases](https://github.com/HJ-library/Verification-Support-Tools/releases)에서 필요한 `.xlsx` 파일을 내려받아 **Guide** 시트부터 확인한다. 두 파일은 각각 독립적으로 사용할 수 있다.
+
+| 도구 | 사용할 수 있는 기능 | 출력 |
 |---|---|---|
 | [External Flash Support Tool](tools/external_flash/README.md) | 4개 진단 레벨별 설정, 전체 주소 목록, 단일 주소 계산, 단일 진단과 최대 64건의 일괄 TC | Address Map의 K~O열, Address Calculator의 F23~F27, TC Generator의 F13~Q22, Batch Generator의 F9~Q648 |
 | [ModbusTCP Support Tool](tools/modbus_tcp/README.md) | 연속된 Raw 값으로 수량과 쓰기 문장 생성 | Write Generator의 B10 |

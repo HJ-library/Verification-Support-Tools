@@ -60,8 +60,10 @@ class Layout:
                                       "format": self.error})
 
     def history(self):
+        date = self.project["history"][0].get("date")
+        status = f"배포일 {date}" if date else "미배포 버전은 개발 및 검토용입니다."
         sh = self.sheet("History", [17, 16, 12, 46, 41],
-                        f'설정 형식 v{self.project["schema"]}    미배포 버전은 개발 및 검토용입니다.')
+                        f'설정 형식 v{self.project["schema"]}    {status}')
         self.section(sh, 5, "변경 이력", ["버전", "배포일", "유형", "변경 내용", "사용자 영향"])
         sh.freeze_panes(6, 0)
         sh.repeat_rows(0, 5)

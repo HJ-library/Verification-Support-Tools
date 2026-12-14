@@ -65,8 +65,8 @@ Sector의 마지막 Dataset 다음은 다음 Sector의 Dataset 1이다. Area1 �
 
 - Sector는 0부터 시작하고 크기는 4096 Byte다. 첫 활성 단계의 기준 주소를 4096으로 나눈 몫이 첫 Sector다. 모든 활성 주소는 동일한 첫 Sector에 있어야 한다.
 - 증가량은 `(Sector - 첫 Sector) × 4096 + (Dataset - 1) × Dataset 크기`다. 각 기준 주소에 같은 증가량을 더한다. 이미 기준 주소에 포함된 항목 위치를 다시 더하지 않는다.
-- 이 개발판은 Dataset이 Sector 시작부터 같은 간격으로 배치되고 읽기 범위가 한 Dataset 안에 들어가는 모델을 지원한다. Area2는 Area1 직후에 시작한다.
-- 32비트 주소를 상위와 하위 16비트 순으로 분리한다. 명령은 `0x503 4 AddressHigh AddressLow LengthHigh LengthLow`이며 6개 Register를 사용한다. 첫 개발판에서 길이는 한 Dataset 이내이므로 상위 Word는 0이다.
+- 이 도구는 Dataset이 Sector 시작부터 같은 간격으로 배치되고 읽기 범위가 한 Dataset 안에 들어가는 모델을 지원한다. Area2는 Area1 직후에 시작한다.
+- 32비트 주소를 상위와 하위 16비트 순으로 분리한다. 명령은 `0x503 4 AddressHigh AddressLow LengthHigh LengthLow`이며 6개 Register를 사용한다. 읽기 길이는 한 Dataset 이내이므로 상위 Word는 0이다.
 - 예시값은 가상 모델이다. Sector 32와 Dataset 1을 입력하면 Flag 주소는 `0x020018`이며 상위 Word는 `0x2`, 하위 Word는 `0x0018`이다.
 
 ## Batch Generator로 여러 건 만들기

@@ -1,10 +1,12 @@
+import re
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
-from vst.build import BUILDERS, generate
+from vst.build import BUILDERS, check_release, generate
 from vst.history import ROOT, label, load_catalog, sync
 from vst.modbus import read_flash, write_api
 
@@ -44,6 +46,22 @@ class ModbusTests(unittest.TestCase):
 
 
 class CatalogTests(unittest.TestCase):
+    def test_release_checks(self):
+        catalog = load_catalog()
+        for project in catalog.values():
+            project["history"][0]["date"] = date(2026, 1, 1)
+        check_release(catalog, False)
+        with self.assertRaises(ValueError):
+            check_release(catalog, True)
+        suite = catalog["vst"]["history"][0]
+        suite["tools"].pop("mtst")
+        with self.assertRaises(ValueError):
+            check_release(catalog, False)
+        del catalog["mtst"]["history"][0]["date"]
+        check_release(catalog, False, "efst")
+        with self.assertRaises(ValueError):
+            check_release(catalog, False, "mtst")
+
     def test_history_is_current(self):
         catalog = load_catalog()
         sync(catalog)
@@ -74,9 +92,21 @@ class CatalogTests(unittest.TestCase):
                 self.assertIn(version, path.name)
                 with ZipFile(path) as archive:
                     self.assertIsNone(archive.testzip())
-                    self.assertFalse(any("externalLinks" in x or "vbaProject" in x for x in archive.namelist()))
+                    for member in archive.namelist():
+                        self.assertNotRegex(member, r"(?i)externalLinks|vbaProject|comments|connections|embeddings")
+                        if member.endswith((".xml", ".rels")):
+                            data = archive.read(member)
+                            self.assertFalse(b'TargetMode="External"' in data, member)
+                            self.assertIsNone(re.search(rb"(?i)file:/{2}|\b[A-Z]:[\\/]|#REF!", data), member)
+                            # Excel 2021에서 지원하는 TEXTJOIN도 OOXML에는 _xlfn. 접두어를 쓴다.
+                            functions = set(re.findall(rb"_xlfn\.([A-Za-z0-9_.]+)", data))
+                            self.assertLessEqual(functions, {b"TEXTJOIN"} if key == "mtst" else set())
+                    props = ET.fromstring(archive.read("docProps/core.xml"))
+                    self.assertFalse(props.findtext("{*}creator"))
+                    self.assertFalse(props.findtext("{*}lastModifiedBy"))
                     workbook = ET.fromstring(archive.read("xl/workbook.xml"))
                     sheets = workbook.findall(".//{*}sheet")
+                    self.assertTrue(all(s.get("state", "visible") == "visible" for s in sheets))
                     self.assertEqual(sheets[-1].get("name"), "History")
                     self.assertEqual(sheets[-2].get("name"), "Guide")
                     guide = ET.fromstring(archive.read(f"xl/worksheets/sheet{len(sheets)-1}.xml"))
@@ -93,6 +123,10 @@ class CatalogTests(unittest.TestCase):
                         self.assertIn(version, strings[int(idx)])
                         self.assertIn(project["name"], strings[int(idx)])
                         self.assertFalse(xml.findall(".//{*}c[@t='e']"))
+                    history = xml
+                    for ref, expected in [("B7", version), ("C7", str(project["history"][0].get("date", "미배포")))]:
+                        index = history.find(f".//{{*}}c[@r='{ref}']/{{*}}v").text
+                        self.assertEqual(strings[int(index)], expected)
                     for change in project["history"][0]["changes"]:
                         for text in change:
                             self.assertIn(text, strings)

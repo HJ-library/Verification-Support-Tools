@@ -41,6 +41,9 @@ def controls(ui, sh, first):
     for col, expr, cache in [
         ("K", CALC+"E7", 3), ("L", "Configuration!C41", first),
         ("M", "Configuration!E41", 30), ("N", "Configuration!E42", 60),
+    ]:
+        sh.write_formula(col+"7", "="+expr, ui.calc, cache)
+    for col, expr, cache in [
         ("O", '(C7-L7)*K7+IF(B7="Sector 범위",0,D7-1)', 0),
         ("P", 'IF(B7="진단 여러 건",O7+G7*10-1,(E7-L7)*K7+IF(B7="Sector 범위",K7,F7)-1)', 19),
         ("S", 'IF(B7="진단 여러 건",0,H7+4)', 0),

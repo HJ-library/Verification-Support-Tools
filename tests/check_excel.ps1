@@ -13,6 +13,42 @@ function Assert-ExcelValue($Cell, $Expected) {
     $script:passed++
 }
 
+function Test-SavedCopy {
+    $copy = Join-Path ([IO.Path]::GetTempPath()) ("vst-" + [guid]::NewGuid() + ".xlsx")
+    if (Test-Path -LiteralPath $copy) { throw 'Temporary file collision' }
+    try {
+        $book.SaveCopyAs($copy)
+        $reopened = $excel.Workbooks.Open($copy, 0, $true)
+        try {
+            $excel.CalculateFull()
+            foreach ($sheet in $reopened.Worksheets) {
+                $address = $sheet.UsedRange.Address()
+                if ($sheet.Evaluate("SUMPRODUCT(--ISERROR($address))") -ne 0) {
+                    throw "Formula error in $($sheet.Name)"
+                }
+                $script:passed++
+            }
+            if ($key -eq 'efst') {
+                $sheet = $reopened.Worksheets.Item('Batch Generator')
+                Assert-ExcelValue I23 "ModbusTCP_Read:`nDemo_B_Flag,1,==;"
+                $reopened.Worksheets.Item('Batch Setup').Range('D14').Value2 = 7
+                Assert-ExcelValue K23 "ModbusTCP_Read:`nTotal_Alarm_Count,8,==;"
+                $sheet = $reopened.Worksheets.Item('TC Generator')
+                Assert-ExcelValue K17 "ModbusTCP_Read:`nTotal_Alarm_Count,1,==;"
+            } else {
+                $sheet = $reopened.Worksheets.Item('Write Generator')
+                Assert-ExcelValue B10 "ModbusTCP_Write:`n1,100,6,0x503 4 0x1 0xE018 0 64;"
+                $sheet.Range('D19').Value2 = '0'
+                Assert-ExcelValue B10 "ModbusTCP_Write:`n1,100,6,0x503 4 0x1 0xE018 0 0;"
+            }
+        } finally {
+            $reopened.Close($false)
+        }
+    } finally {
+        if (Test-Path -LiteralPath $copy) { Remove-Item -LiteralPath $copy }
+    }
+}
+
 function Test-Batch {
     $sheet = $book.Worksheets.Item('Batch Generator')
     $setup = $book.Worksheets.Item('Batch Setup')
@@ -422,6 +458,7 @@ try {
             $excel.CalculateFull()
             $sheet = $book.Worksheets.Item('History')
             Assert-ExcelValue B7 $file.version
+            Test-SavedCopy
             $sheet = $book.Worksheets.Item(1)
             if ($key -eq 'efst') {
                 Test-Batch
