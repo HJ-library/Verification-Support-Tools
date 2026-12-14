@@ -211,10 +211,75 @@ function Test-Configuration {
     $config.Range('C12').ClearContents() | Out-Null
     Assert-ExcelValue D7 ''
     Assert-ExcelValue F23 ''
+    $config.Range('C12').Value2 = 2048
     $tc.Range('B7').Value2 = '*'
     Assert-ExcelValue F23 ''
     $tc.Range('B7').Value2 = 'Alarm'
     $sheet.Range('B11').Value2 = 30
+}
+
+function Test-AddressMap {
+    $sheet = $book.Worksheets.Item('Address Map')
+    $config = $book.Worksheets.Item('Configuration')
+    $tc = $book.Worksheets.Item('TC Generator')
+    $calc = $book.Worksheets.Item('Address Calculator')
+    Assert-ExcelValue J7 '복사 가능'
+    Assert-ExcelValue D7 90
+    Assert-ExcelValue E7 120
+    Assert-ExcelValue K13 "ModbusTCP_Write:`n1,100,6,0x503 4 0x1 0xE018 0 64;"
+    Assert-ExcelValue L19 "ModbusTCP_Write:`n1,100,6,0x503 4 0x2 0x0200 0 12;"
+    Assert-ExcelValue C42 'Area1'
+    Assert-ExcelValue C43 'Area2'
+    Assert-ExcelValue F102 '0x03B818'
+    Assert-ExcelValue F103 ''
+    Assert-ExcelValue O13 ''
+    if (!$sheet.AutoFilterMode -or !$sheet.Protection.AllowFiltering) { throw 'Filter unavailable' }
+    $script:passed++
+    $calc.Range('B11').Value2 = 0
+    Assert-ExcelValue F13 '0x01E018'
+    $config.Range('C11').Value2 = 1464
+    $config.Range('D11').Value2 = 2
+    $config.Range('E11').Value2 = 20
+    $config.Range('F11').Value2 = 70
+    Assert-ExcelValue D7 180
+    Assert-ExcelValue E7 360
+    Assert-ExcelValue F14 '0x01E5D0'
+    Assert-ExcelValue D43 45
+    Assert-ExcelValue D192 119
+    Assert-ExcelValue F192 '0x0775D0'
+    Assert-ExcelValue L192 "ModbusTCP_Write:`n1,100,6,0x503 4 0x7 0x77B8 0 12;"
+    Assert-ExcelValue B193 ''
+    $config.Range('E22').Value2 = 'Y'
+    $config.Range('F22').Value2 = '0x01E080'
+    $config.Range('G22').Value2 = 8
+    Assert-ExcelValue O14 "ModbusTCP_Write:`n1,100,6,0x503 4 0x1 0xE638 0 8;"
+    $config.Range('E22').Value2 = 'N'
+    Assert-ExcelValue O14 ''
+    $config.Range('C11').Value2 = 1024
+    $config.Range('D11').Value2 = 3
+    $config.Range('E11').Value2 = 10
+    $config.Range('F11').Value2 = 190
+    Assert-ExcelValue G7 2
+    Assert-ExcelValue B524 512
+    $sheet.Range('F7').Value2 = 2
+    Assert-ExcelValue B13 513
+    Assert-ExcelValue F13 '0x0C8818'
+    Assert-ExcelValue B100 600
+    Assert-ExcelValue K100 "ModbusTCP_Write:`n1,100,6,0x503 4 0xE 0x5818 0 64;"
+    Assert-ExcelValue K101 ''
+    $config.Range('F11').Value2 = 20
+    Assert-ExcelValue J7 '페이지 확인'
+    Assert-ExcelValue B13 ''
+    Assert-ExcelValue K13 ''
+    $sheet.Range('F7').Value2 = 1
+    $tc.Range('B7').Value2 = 'Fault1'
+    Assert-ExcelValue J7 '설정 확인'
+    Assert-ExcelValue K13 ''
+    $tc.Range('B7').Value2 = 'Warning'
+    Assert-ExcelValue K13 "ModbusTCP_Write:`n1,100,6,0x503 4 0x2 0x8010 0 16;"
+    Assert-ExcelValue L13 ''
+    $tc.Range('B7').Value2 = 'Alarm'
+    $calc.Range('B11').Value2 = 30
 }
 
 function Test-WriteGenerator {
@@ -267,6 +332,7 @@ try {
                 $book.Close($false)
                 $book = $excel.Workbooks.Open($path, 0, $true)
                 Test-Configuration
+                Test-AddressMap
                 Test-FlashTC
             } else { Test-WriteGenerator }
         } finally {

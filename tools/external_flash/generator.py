@@ -2,6 +2,7 @@ from vst.excel import whole
 from vst.modbus import hex_valid, integer, read_flash, write_formula
 from .tc import add_tc_sheets, status_formula, READY
 from .configuration import SECTOR_SIZE, STEPS, add_configuration, link_calculator, selected
+from .address_map import add_address_map
 
 
 def build(ui):
@@ -81,4 +82,5 @@ def build(ui):
         sh.write_formula(f"F{out}", f'=IF({enabled},{api},"")', ui.copy, read_flash(device, start, addr, length) if active else "")
     ui.flag(sh, "G15:G19", '=LEFT(G15,2)="오류"')
     add_tc_sheets(ui, device, start, first, sample)
+    add_address_map(ui, device, start, first, sample)
     add_configuration(ui, device, start, sample, first)
