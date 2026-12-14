@@ -78,6 +78,13 @@ class CatalogTests(unittest.TestCase):
                     workbook = ET.fromstring(archive.read("xl/workbook.xml"))
                     sheets = workbook.findall(".//{*}sheet")
                     self.assertEqual(sheets[-1].get("name"), "History")
+                    self.assertEqual(sheets[-2].get("name"), "Guide")
+                    guide = ET.fromstring(archive.read(f"xl/worksheets/sheet{len(sheets)-1}.xml"))
+                    targets = {link.get("location") for link in guide.findall(".//{*}hyperlink")}
+                    for sheet in sheets:
+                        name = sheet.get("name")
+                        if name != "Guide":
+                            self.assertIn(f"'{name}'!B2", targets)
                     strings = ["".join(s.itertext()) for s in ET.fromstring(archive.read("xl/sharedStrings.xml"))]
                     for i in range(1, len(sheets)+1):
                         xml = ET.fromstring(archive.read(f"xl/worksheets/sheet{i}.xml"))

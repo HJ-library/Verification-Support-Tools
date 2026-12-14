@@ -12,6 +12,7 @@ import xlsxwriter
 from tools.external_flash.generator import build as flash
 from tools.modbus_tcp.generator import build as modbus
 from .excel import Layout
+from .guide import add_guide
 from .history import ROOT, label, load_catalog, sync
 
 BUILDERS = {"efst": flash, "mtst": modbus}
@@ -32,6 +33,7 @@ def generate(key, project, directory):
     }) as book:
         ui = Layout(book, project)
         BUILDERS[key](ui)
+        add_guide(ui, key)
         ui.history()
     return path
 
